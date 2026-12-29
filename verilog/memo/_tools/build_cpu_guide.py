@@ -17,8 +17,8 @@ raw=re.sub(r'^> 소스: .*\n\n?', '', raw, flags=re.M)
 raw=re.sub(r'<!-- AUTO_INVENTORY -->[\s\S]*','<!-- AUTO_INVENTORY -->',raw)
 def clean(s): return re.sub(r'/\*.*?\*/|//[^\n]*','',s,flags=re.S)
 inv=[];manifest={}
-for project in ['Project10_mini_CPU','Project11_Upgrade_CPU']:
-    root=ROOT/'verilog'/project;mods={}
+for project in ['verilog/Project10_mini_CPU','Main_project/Project1_CPU']:
+    root=ROOT/project;mods={}
     for p in sorted((root/'src_mini_CPU').rglob('*.v')):
         s=p.read_text(encoding='utf-8-sig');match=re.search(r'^\s*module\s+(\w+)',s,re.M)
         assert match,p
@@ -74,7 +74,7 @@ lines+=['','### P11 전체 목록: 유지·추가·대체 대조','']
 for n,m in p11.items():
     status='활성' if m['active'] else ('빌드 포함·미연결' if m['compiled'] else '빌드 제외·미연결')
     lines.append(f"- **{n}** / {status} / `{m['rel']}`. {changes[n]}")
-lines+=['','### 소스 위치와 범위','','P10은 verilog/Project10_mini_CPU, P11은 verilog/Project11_Upgrade_CPU다. 경로와 줄 번호는 작성 당시 로컬 소스 기준이며 이후 수정되면 바뀔 수 있다.','','RTL과 각 F_file/CPU.f, P11 README.md, docs/results.json, tb·tools를 참고했다. 테스트벤치는 16장에 별도로 정리했다. 작성 시 RTL 해시는 CPU_Module_Guide.sources.json에 남겼다.','']
+lines+=['','### 소스 위치와 범위','','P10은 verilog/Project10_mini_CPU, P11은 Main_project/Project1_CPU다. 경로와 줄 번호는 작성 당시 로컬 소스 기준이며 이후 수정되면 바뀔 수 있다.','','RTL과 각 F_file/CPU.f, P11 README.md, docs/results.json, tb·tools를 참고했다. 테스트벤치는 16장에 별도로 정리했다. 작성 시 RTL 해시는 CPU_Module_Guide.sources.json에 남겼다.','']
 source='\n'.join(lines);MD.write_text(source,encoding='utf-8')
 (MEMO/'CPU_Module_Guide.sources.json').write_text(json.dumps({'date':'2026-10-28','scope':'local working tree','rtl_sha256':manifest,'module_count':[len(x) for x in inv],'active_count':[sum(m['active'] for m in x.values()) for x in inv]},ensure_ascii=False,indent=2),encoding='utf-8')
 def blocks(s):
