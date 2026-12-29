@@ -1,6 +1,6 @@
 # Project11 — 5단 RISC-V CPU · 7단 FP32 FPU 설계 및 검증
 
-기존 [Project10 CPU](../Project10_mini_CPU/)를 기반으로 IEEE 754 경계값 처리와 명령어 단위 시간 정렬을 보강한 CPU–FPU 통합 설계다. 독립 정수 기반 기준 모델, 경계값·랜덤 검사, CPU 통합 테스트 및 오류 주입으로 지원 범위를 검증한다.
+기존 [Project10 CPU](../../verilog/Project10_mini_CPU/)를 기반으로 IEEE 754 경계값 처리와 명령어 단위 시간 정렬을 보강한 CPU–FPU 통합 설계다. 독립 정수 기반 기준 모델, 경계값·랜덤 검사, CPU 통합 테스트 및 오류 주입으로 지원 범위를 검증한다.
 
 ## 무엇을 만들었나
 
@@ -21,7 +21,7 @@
 Python 3.10 이상과 PATH의 `iverilog`, `vvp`가 필요하다. FPGA 보드는 필요 없다.
 
 ```powershell
-cd D:\My_project\Engineering_Project\verilog\Project11_Upgrade_CPU
+cd D:\My_project\Engineering_Project\Main_project\Project1_CPU
 python tools/run_regression.py
 # 빠른 확인
 python tools/run_regression.py --quick

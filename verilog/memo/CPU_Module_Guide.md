@@ -1430,6 +1430,6 @@ P10: 설계 모듈 정의 70개, 활성 62개. P11: 정의 73개, 활성 58개. 
 
 ### 소스 위치와 범위
 
-P10은 verilog/Project10_mini_CPU, P11은 verilog/Project11_Upgrade_CPU다. 경로와 줄 번호는 작성 당시 로컬 소스 기준이며 이후 수정되면 바뀔 수 있다.
+P10은 verilog/Project10_mini_CPU, P11은 Main_project/Project1_CPU다. 경로와 줄 번호는 작성 당시 로컬 소스 기준이며 이후 수정되면 바뀔 수 있다.
 
 RTL과 각 F_file/CPU.f, P11 README.md, docs/results.json, tb·tools를 참고했다. 테스트벤치는 16장에 별도로 정리했다. 작성 시 RTL 해시는 CPU_Module_Guide.sources.json에 남겼다.

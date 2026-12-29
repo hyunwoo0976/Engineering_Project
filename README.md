@@ -7,6 +7,9 @@ The centrepiece is a **32-bit RISC-V pipelined CPU with an IEEE-754 floating-poi
 > **Where to start:** [`verilog/Project10_mini_CPU`](verilog/Project10_mini_CPU) — the main project.
 > Projects 1–9 are the building blocks that lead into it.
 
+Current projects: [upgraded CPU and FPU](Main_project/Project1_CPU), [NPU work in progress](Main_project/Project2_NPU), and [UVM exercises](UVM).
+Run [wave.bat](wave.bat) from the repository root with the path to a SystemVerilog testbench.
+
 ---
 
 ## ⭐ Featured — RISC-V 5-Stage Pipelined CPU with FPU

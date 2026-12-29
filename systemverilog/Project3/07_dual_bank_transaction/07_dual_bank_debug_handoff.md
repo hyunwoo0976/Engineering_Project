@@ -3,7 +3,7 @@
 ## 작업 대상
 
 - 소스: `07_dual_bank_transaction_system.sv`
-- 실행: `D:\My_project\Engineering_Project\systemverilog\wave.bat Project3\07_dual_bank_transaction_system.sv`
+- 실행: `D:\My_project\Engineering_Project\wave.bat D:\My_project\Engineering_Project\systemverilog\Project3\07_dual_bank_transaction\07_dual_bank_transaction_system.sv`
 - 작성 기준: 2026-09-30 20:18 실행 로그 및 당시 저장 소스
 
 ## 목표
