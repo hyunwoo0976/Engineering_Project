@@ -41,8 +41,8 @@ Vivado 2026.1에서 합성 라이선스 획득과 RTL elaboration 메시지 뒤 
 
 FPU와 무관한 플립플롭 1개짜리 `synthesis_probe`도 같은 위치에서 종료됐다. 따라서 FPU 크기나 8GB RAM 부족을 원인으로 단정하지 않는다. 설치/런타임 환경 문제 가능성이 있으며 구체적인 원인은 미확정이다. 시스템 설정·보안 프로그램·Vivado 설치를 임의로 변경하지 않았다.
 
-- [FPU 합성 종료 로그](vivado_attempt.txt)
-- [최소 회로 합성 종료 로그](vivado_probe.txt)
-- 재현: `vivado -mode batch -source tools/check_vivado_environment.tcl`
+- FPU 합성 종료 로그 `vivado_attempt.txt`
+- 최소 회로 합성 종료 로그 `vivado_probe.txt`
+- 재현: `vivado -mode batch -source tools/check_vivado_environment.tcl` ([Tcl](../tools/check_vivado_environment.tcl))
 
 다음 FPGA 단계는 최소 회로가 먼저 합성되도록 실행 환경을 정상화한 뒤 두 모드 비교를 재실행하는 것이다. **현재 LUT 수, 최대 주파수, 전력 절감률은 보고할 수 없다.**

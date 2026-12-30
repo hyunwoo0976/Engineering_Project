@@ -1,6 +1,6 @@
-package MAC_tb_pkg;
+package item_pkg;
     import uvm_pkg::*;
-    `include "uvm_macros.svh"
+
     class my_item extends uvm_sequence_item;
         `uvm_object_utils(my_item)
 
@@ -20,6 +20,27 @@ package MAC_tb_pkg;
         }
     endclass
 
+    class my_observation extends uvm_sequence_item;
+        `uvm_object_utils(my_observation)
+
+        function new(string name = "OBSERVATION");
+            super.new(name);
+        endfunction
+
+        logic reset;
+        logic in_valid;
+        logic in_last;
+        logic [7:0]a;
+        logic [7:0]b;
+        logic [31:0]acc;
+        logic done;
+    endclass
+endpackage
+
+package MAC_tb_pkg;
+    import uvm_pkg::*;
+    import item_pkg::*;
+    `include "uvm_macros.svh"
 
     class my_driver extends uvm_driver#(my_item);
         `uvm_component_utils(my_driver)
@@ -30,9 +51,16 @@ package MAC_tb_pkg;
             super.new(name, parent);
         endfunction
 
+        function void build_phase(uvm_phase phase);
+            super.build_phase(phase);
+        endfunction
+
         task run_phase(uvm_phase phase);
             forever begin
                 seq_item_port.get_next_item(item);
+
+                @(negedge vir.clk);
+                #1;
 
                 vir.reset = item.reset;
                 vir.in_valid = item.in_valid;
@@ -47,9 +75,49 @@ package MAC_tb_pkg;
         endtask
     endclass
 
+
+    class my_monitor extends uvm_monitor;
+        `uvm_component_utils(my_monitor)
+        my_item item;
+        uvm_analysis_port#(my_observation)ap;
+        my_observation obs;
+
+        function new(string name = "MONITOR", uvm_component parent = null);
+            super.new(name, parent);
+        endfunction
+
+        function void build_phase(uvm_phase phase);
+            super.build_phase(phase);
+        endfunction
+
+        task run_phase(uvm_phase phase);
+            forever begin
+                obs = my_observation::type_id::create("obs");
+                @(posedge vir.clk);
+                #1;
+
+                obs.reset = vir.reset;
+                obs.in_valid = vir.in_valid;
+                obs.in_last = vir.in_last;
+                obs.a = vir.a;
+                obs.b = vir.b;
+                obs.acc = vir.acc;
+                obs.done = vir.done;
+
+                ap.write(obs);
+            end
+endpackage
+
+package test_pkg;
+    import uvm_pkg::*;
+    import MAC_tb_pkg::*;
+    import item_pkg::*;
+    `include "uvm_macros.svh"
+    
     class my_sequence extends uvm_sequence#(my_item);
         `uvm_object_utils(my_sequence)
         my_item i;
+        int num = 200;
 
         function new(string name = "SEQUENCE");
             super.new(name);
@@ -146,9 +214,4 @@ package MAC_tb_pkg;
             finish_item(i);
         endtask
     endclass
-
-
-    class my_monitor extends uvm_monitor;
-        `uvm_co                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
-
 endpackage
