@@ -1,5 +1,17 @@
+`include "uvm_macros.svh"
+
 package item_pkg;
     import uvm_pkg::*;
+
+    class setting extends uvm_object;
+        `uvm_object_utils(setting)
+
+        virtual MAC_if vir;
+
+        function new(string name = "SETTINE");
+            super.new(name);
+        endfunction
+    endclass
 
     class my_item extends uvm_sequence_item;
         `uvm_object_utils(my_item)
@@ -30,9 +42,9 @@ package item_pkg;
         logic reset;
         logic in_valid;
         logic in_last;
-        logic [7:0]a;
-        logic [7:0]b;
-        logic [31:0]acc;
+        logic signed[7:0]a;
+        logic signed[7:0]b;
+        logic signed[31:0]acc;
         logic done;
     endclass
 endpackage
@@ -45,7 +57,7 @@ package MAC_tb_pkg;
     class my_driver extends uvm_driver#(my_item);
         `uvm_component_utils(my_driver)
         my_item item;
-        virtual MAC_if vir;
+        setting set;
 
         function new(string name = "DRIVER", uvm_component parent = null);
             super.new(name, parent);
@@ -59,18 +71,19 @@ package MAC_tb_pkg;
             forever begin
                 seq_item_port.get_next_item(item);
 
-                @(negedge vir.clk);
+                @(negedge set.vir.clk);
                 #1;
 
-                vir.reset = item.reset;
-                vir.in_valid = item.in_valid;
-                vir.in_last = item.in_last;
-                vir.a = item.a;
-                vir.b = item.b;
+                set.vir.reset = item.reset;
+                set.vir.in_valid = item.in_valid;
+                set.vir.in_last = item.in_last;
+                set.vir.a = item.a;
+                set.vir.b = item.b;
 
-                `uvm_info("DRIVER", $sformat("reset: %b, in_valid: %b, in_last: %b, a: %h, b: %h",vir.reset, vir.in_valid, vir.in_last, vir.a, vir.b),UVM_LOW);
+                `uvm_info("CASE", "==========================[START CASE]==========================",UVM_LOW);
+                `uvm_info("DRIVER", $sformatf("reset: %b, in_valid: %b, in_last: %b, a: %h, b: %h",set.vir.reset, set.vir.in_valid, set.vir.in_last, set.vir.a, set.vir.b),UVM_LOW);
 
-                seq_item_port.item_done(item);
+                seq_item_port.item_done();
             end
         endtask
     endclass
@@ -81,38 +94,150 @@ package MAC_tb_pkg;
         my_item item;
         uvm_analysis_port#(my_observation)ap;
         my_observation obs;
+        setting set;
 
         function new(string name = "MONITOR", uvm_component parent = null);
             super.new(name, parent);
-        endfunction
-
-        function void build_phase(uvm_phase phase);
-            super.build_phase(phase);
+            ap = new("ap", this);
         endfunction
 
         task run_phase(uvm_phase phase);
             forever begin
                 obs = my_observation::type_id::create("obs");
-                @(posedge vir.clk);
+                @(posedge set.vir.clk);
                 #1;
 
-                obs.reset = vir.reset;
-                obs.in_valid = vir.in_valid;
-                obs.in_last = vir.in_last;
-                obs.a = vir.a;
-                obs.b = vir.b;
-                obs.acc = vir.acc;
-                obs.done = vir.done;
+                obs.reset = set.vir.reset;
+                obs.in_valid = set.vir.in_valid;
+                obs.in_last = set.vir.in_last;
+                obs.a = set.vir.a;
+                obs.b = set.vir.b;
+                obs.acc = set.vir.acc;
+                obs.done = set.vir.done;
 
                 ap.write(obs);
             end
+        endtask
+    endclass
+
+    class my_agent extends uvm_agent;
+        `uvm_component_utils(my_agent)
+        my_driver dri;
+        my_monitor mon;
+        uvm_sequencer#(my_item) seqr;
+        setting set;
+
+        function new(string name = "AGENT", uvm_component parent = null);
+            super.new(name, parent);
+        endfunction
+
+        function void build_phase(uvm_phase phase);
+            super.build_phase(phase);
+            if(get_is_active() == UVM_ACTIVE)begin
+                dri = my_driver::type_id::create("DRIVER", this);
+                seqr = uvm_sequencer#(my_item)::type_id::create("SEQR", this);
+                dri.set = set;
+            end
+            mon = my_monitor::type_id::create("MONITOR", this);
+            mon.set = set;
+        endfunction
+
+        function void connect_phase(uvm_phase phase);
+            super.connect_phase(phase);
+            if(get_is_active() == UVM_ACTIVE)begin
+                dri.seq_item_port.connect(seqr.seq_item_export);
+            end
+        endfunction
+    endclass
+
+    class my_scoreboard extends uvm_scoreboard;
+        `uvm_component_utils(my_scoreboard)
+        uvm_analysis_imp#(my_observation, my_scoreboard)imp;
+        logic signed[31:0]e_acc = 0;
+        logic e_done = 0;
+
+        function new(string name = "SCOREBOARD", uvm_component parent = null);
+            super.new(name, parent);
+            imp = new("imp", this);
+        endfunction
+
+        function void write(my_observation obs);
+
+            if(obs.reset)begin
+                e_acc = 0;
+                e_done = 0;
+            end
+            else begin
+                if(!obs.in_valid)begin
+                    e_done = 0;   
+                end
+                else begin
+                    e_acc = e_acc + (obs.a * obs.b);
+                    e_done = 0;
+                    if(obs.in_last)begin
+                        e_done = 1'b1;
+                    end
+                    else begin
+                        e_done = 1'b0;
+                    end
+                end
+            end
+
+
+            if((e_acc !== obs.acc) || (e_done !== obs.done))begin
+                `uvm_info("LOG", "-------------------------FAIL!!-------------------------",UVM_LOW);
+                `uvm_info("SCOREBOARD", $sformatf("expected: acc= %h, done = %b",e_acc, e_done),UVM_LOW);
+                `uvm_info("SCOREBOARD", $sformatf("actual: acc= %h, done = %b",obs.acc, obs.done),UVM_LOW);
+                `uvm_fatal("SCOREBOARD", "incorrect acc");
+            end
+            else begin
+                `uvm_info("LOG", "-------------------------PASS!!-------------------------",UVM_LOW);
+                `uvm_info("SCOREBOARD", $sformatf("expected: acc= %h, done = %b",e_acc, e_done),UVM_LOW);
+                `uvm_info("SCOREBOARD", $sformatf("actual: acc= %h, done = %b",obs.acc, obs.done),UVM_LOW);
+                `uvm_info("CASE", "==========================[END CASE]==========================",UVM_LOW);
+            end
+        endfunction
+    endclass
+
+
+
+    class my_env extends uvm_env;
+        `uvm_component_utils(my_env)
+        my_agent passive;
+        my_agent active;
+        my_scoreboard scr;
+        setting set;
+
+        function new(string name = "ENV", uvm_component parent = null);
+            super.new(name, parent);
+        endfunction
+
+        function void build_phase(uvm_phase phase);
+            super.build_phase(phase);
+            scr = my_scoreboard::type_id::create("SCOREBOARD", this);
+            passive = my_agent::type_id::create("PASSIVE", this);
+            active = my_agent::type_id::create("ACTIVE", this);
+            if(!uvm_config_db#(setting)::get(this, "", "set", set))begin
+                `uvm_fatal("ENV", "SETTING ERROR");
+            end
+            uvm_config_db#(uvm_active_passive_enum)::set(this, "PASSIVE", "is_active", UVM_PASSIVE);
+            uvm_config_db#(uvm_active_passive_enum)::set(this, "ACTIVE", "is_active", UVM_ACTIVE);
+            passive.set = set;
+            active.set = set;
+        endfunction
+
+        function void connect_phase(uvm_phase phase);
+            super.connect_phase(phase);
+            passive.mon.ap.connect(scr.imp);
+        endfunction
+    endclass
+        
 endpackage
 
 package test_pkg;
     import uvm_pkg::*;
     import MAC_tb_pkg::*;
     import item_pkg::*;
-    `include "uvm_macros.svh"
     
     class my_sequence extends uvm_sequence#(my_item);
         `uvm_object_utils(my_sequence)
@@ -214,4 +339,60 @@ package test_pkg;
             finish_item(i);
         endtask
     endclass
+
+
+
+    class my_test extends uvm_test;
+        `uvm_component_utils(my_test)
+        my_env env;
+        my_sequence seq;
+
+        function new(string name = "TEST", uvm_component parent = null);
+            super.new(name, parent);
+        endfunction
+
+        function void build_phase(uvm_phase phase);
+            super.build_phase(phase);
+            env = my_env::type_id::create("ENV", this);
+        endfunction
+
+        task run_phase(uvm_phase phase);
+            phase.raise_objection(this);
+            `uvm_info("TEST", "====================================[ START ]====================================",UVM_LOW);
+            
+            seq = my_sequence::type_id::create("seq");
+            seq.start(env.active.seqr);
+
+            #20;
+
+            `uvm_info("TEST", "=====================================[ END ]=====================================",UVM_LOW);
+            phase.drop_objection(this);
+        endtask
+    endclass
 endpackage
+
+module Top;
+    import uvm_pkg::*;
+    import item_pkg::*;
+    import test_pkg::*;
+
+    setting set;
+
+    logic clk = 0;
+    always #5 clk = ~clk;
+    MAC_if bus(clk);
+    MAC u_MAC(.bus(bus));
+
+    initial begin
+        set = setting::type_id::create("set");
+        set.vir = bus;
+        uvm_config_db#(setting)::set(null, "uvm_test_top.ENV", "set", set);
+
+        bus.reset = 1;
+        bus.in_valid = 0; bus.in_last = 0;
+        bus.a = 0;
+        bus.b = 0;
+
+        run_test("my_test");
+    end
+endmodule
